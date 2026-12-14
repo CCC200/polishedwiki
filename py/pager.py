@@ -173,41 +173,8 @@ def __build_dex_page(mon):
         buf += f'<div class="stat">{stat}: {statNum}</div><div class="stat-bar" style="width: {barDisplay}%;"></div><br>'
     html = html.replace(__comment_tag('MON_STATS'), buf)
     # evolution
-    prevEvos = []
-    if 'prevo' in data or 'evos' in data:
-        buf = '<h3>Evolutions</h3>'
-        if 'prevo' in data and data['prevo'] in cache.dexMod:
-            prevEvos.append(data['prevo'])
-            if 'prevo' in cache.dexMod[data['prevo']]:
-                prevEvos.insert(0, cache.dexMod[data['prevo']]['prevo'])
-        for evo in prevEvos:
-            buf += f'<div class="evo-link"><a href="../{evo}">{__insert_dex_evo(evo)}</a> &#8592; </div>'
-        buf += f'<div class="evo-link">{__insert_dex_evo(mon)}'
-        if 'evos' in data:
-            buf += ' &#8594; </div>'
-            evoLen = len(data['evos'])
-            for i in range(evoLen):
-                if data['evos'][i] in cache.dexMod:
-                    buf += f'<div class="evo-link"><a href="../{data['evos'][i]}">{__insert_dex_evo(data['evos'][i])}</a>'
-                    if i < evoLen-1 and data['evos'][i+1] in cache.dexMod:
-                        buf += ' &nbsp;<i>or</i>&nbsp; '
-                    if 'evos' in cache.dexMod[data['evos'][i]]:
-                        buf += ' &#8594; </div>'
-                        nextEvoLen = len(cache.dexMod[data['evos'][i]]['evos'])
-                        for j in range(nextEvoLen):
-                            nextEvo = cache.dexMod[data['evos'][i]]['evos'][j]
-                            buf += f'<div class="evo-link"><a href="../{nextEvo}">{__insert_dex_evo(nextEvo)}</a>'
-                            if j < nextEvoLen-1:
-                                buf += ' &nbsp;<i>or</i>&nbsp;</div>'
-                            else:
-                                buf += '</div>'
-                    else:
-                        buf += '</div>'
-        else:
-            buf += '</div>'
-    else:
-        buf = ''
-    html = html.replace(__comment_tag('MON_EVOLUTION'), buf)
+    prevEvos = __dex_prev_evos(mon)
+    html = html.replace(__comment_tag('MON_EVOLUTION'), __build_evo_chart(mon, prevEvos))
     # overview
     html = html.replace(__comment_tag('MON_OVERVIEW'), __build_dex_overview(mon))
     # abilities
@@ -570,6 +537,53 @@ def __insert_title(html):
 
 def __insert_dex_evo(mon):
     return f'{__dex_icon(mon, "evo-icon")} <span id="evo-name">{__mon_name_format(cache.dexMod[mon]['name'])}</span>'
+
+def __dex_prev_evos(mon):
+    prevEvos = []
+    prevo = cache.dexMod[mon].get('prevo')
+    while prevo and prevo in cache.dexMod and prevo != mon and prevo not in prevEvos:
+        prevEvos.insert(0, prevo)
+        prevo = cache.dexMod[prevo].get('prevo')
+    return prevEvos
+
+def __build_evo_chart(mon, prevEvos):
+    root = prevEvos[0] if prevEvos else mon
+    tokens = __evo_tokens(root)
+    if len(tokens) == 1: # no evolutions in dex
+        return ''
+    buf = '<h3>Evolutions</h3>'
+    open_div = False
+    for token in tokens:
+        if token[0] == 'mon':
+            if open_div:
+                buf += '</div>'
+            evoHTML = __insert_dex_evo(token[1])
+            if token[1] != mon:
+                evoHTML = f'<a href="../{token[1]}">{evoHTML}</a>'
+            buf += f'<div class="evo-link">{evoHTML}'
+            open_div = True
+        elif token[0] == 'arrow':
+            buf += ' &#8594; '
+        elif token[0] == 'or':
+            buf += ' &nbsp;<i>or</i>&nbsp; '
+    if open_div:
+        buf += '</div>'
+    return buf
+
+def __evo_tokens(mon, visited=None):
+    tokens = [('mon', mon)]
+    if visited is None:
+        visited = set()
+    visited = visited | {mon}
+    evos = [evo for evo in cache.dexMod[mon].get('evos', []) if evo in cache.dexMod and evo not in visited]
+    if not evos:
+        return tokens
+    tokens.append(('arrow',))
+    for i, evo in enumerate(evos):
+        if i > 0:
+            tokens.append(('or',))
+        tokens.extend(__evo_tokens(evo, visited))
+    return tokens
 
 def __dex_icon(mon, element_id):
     icon = cache.iconURLs[mon]
