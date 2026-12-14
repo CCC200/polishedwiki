@@ -469,7 +469,7 @@ def __build_dex_list(mons, path=''):
         buf += f'data-tier="{complete_data["tier"]}">'
 
         # Icon and Name
-        buf += f'<img id="dex-icon" src="{cache.iconURLs[mon]}"><span id="dex-name">{nameUTF}</span>'
+        buf += f'{__dex_icon(mon, "dex-icon")}<span id="dex-name">{nameUTF}</span>'
         
         # Types
         buf += '<div class="dex-type"><h6 id="type-title">Type</h6><br>'
@@ -569,7 +569,15 @@ def __insert_title(html):
     return html
 
 def __insert_dex_evo(mon):
-    return f'<img id="evo-icon" src="{cache.iconURLs[mon]}"> <span id="evo-name">{__mon_name_format(cache.dexMod[mon]['name'])}</span>'
+    return f'{__dex_icon(mon, "evo-icon")} <span id="evo-name">{__mon_name_format(cache.dexMod[mon]['name'])}</span>'
+
+def __dex_icon(mon, element_id):
+    icon = cache.iconURLs[mon]
+    if isinstance(icon, int): # crop showdown icon sheet (12 columns of 40x30 icons)
+        left = (icon % 12) * 40
+        top = (icon // 12) * 30
+        return f'<span id="{element_id}" class="sheet-icon" style="background-position: -{left}px -{top}px"></span>'
+    return f'<img id="{element_id}" src="{icon}">'
 
 def __type_img(t):
     return f'https://play.pokemonshowdown.com/sprites/types/{t}.png'

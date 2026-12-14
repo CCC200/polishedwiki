@@ -29,6 +29,7 @@ def build_dex(mod='base', dexOverride=False):
     is_cosmetic = False
     name = ''
     dname = False
+    num = False
     bst = False
     types = False
     abil = False
@@ -43,6 +44,8 @@ def build_dex(mod='base', dexOverride=False):
         elif in_mon and not dname and line.find('name:') > -1: # explicit name
             dname = line[line.find('"')+1:]
             dname = dname[:dname.find('"')]
+        elif in_mon and num is False and line.find('num:') > -1: # dex number
+            num = int(line[line.find(':')+1:].strip().rstrip(','))
         elif in_mon and not bst and line.find('baseStats:') > -1: # bst
             bst_s = line[line.find('{')+1:line.find('}')].split(',')
             for i in range(len(bst_s)):
@@ -73,8 +76,10 @@ def build_dex(mod='base', dexOverride=False):
             if is_cosmetic:
                 is_cosmetic = False
                 dname = False
+                num = False
                 continue
             if name == 'egg':
+                num = False
                 continue
             dexlist['mons'].append(name)
             # enter or override fields
@@ -83,6 +88,9 @@ def build_dex(mod='base', dexOverride=False):
             if dname:
                 dex[name]['name'] = dname
                 dname = False
+            if num is not False:
+                dex[name]['num'] = num
+                num = False
             if bst:
                 dex[name]['bst'] = bst
                 bst = False

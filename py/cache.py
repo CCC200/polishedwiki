@@ -1,4 +1,4 @@
-import urllib.request, os, shutil, filecmp, config
+import urllib.request, os, shutil, filecmp, re, config
 
 # global data
 dexMod = False
@@ -46,23 +46,44 @@ def compare():
     return change
 
 def icons(dex):
-    urls = {}
+    iconIndexes = __pokemon_icon_indexes()
+    icons = {}
     counter = 0
     for name, data in dex.items():
         counter += 1
         print(f'- dex icons {counter}/{len(dex)}', end='\r')
-        try:
+        try: # custom mod icon
             url = __data_url(f'sprites/icons/{name}.png', config.mod)
             urllib.request.urlopen(url)
-        except:
-            try:
-                url = __smogon_icon_url(name)
-                urllib.request.urlopen(url)
-            except:
-                url = 'SITE_INDEXassets/question.png'
-        urls[name] = url
+            icons[name] = url
+        except: # default showdown icon sheet index
+            num = data.get('num', 0)
+            if num < 1 or num > 1025:
+                num = 0 # unknown/invalid icon
+            icons[name] = iconIndexes.get(name, num)
     print(f'- dex icons {counter}/{len(dex)}')
-    return urls
+    return icons
+
+def __pokemon_icon_indexes():
+    # Showdown overrides icon sheet indexes for formes that don't use their dex num
+    url = 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/src/battle-dex-data.ts'
+    try:
+        ts_data = urllib.request.urlopen(url).read().decode('utf-8')
+    except:
+        print('- warning: could not fetch showdown icon indexes, using dex nums only')
+        return {}
+    start = ts_data.find('export const BattlePokemonIconIndexes:')
+    if start == -1:
+        return {}
+    ts_data = ts_data[start:]
+    ts_data = ts_data[ts_data.find('{'):ts_data.find('};')]
+    indexes = {}
+    for line in ts_data.split('\n'):
+        match = re.match(r'\s*([a-z0-9]+):\s*(?:(\d+)\s*\+\s*)?(\d+),', line)
+        if match:
+            offset = int(match.group(2)) if match.group(2) else 0
+            indexes[match.group(1)] = offset + int(match.group(3))
+    return indexes
 
 def sprites(dex):
     urls = {}
@@ -114,10 +135,6 @@ def __showdown_mon_url_format(mon, isIcon=True):
     elif 'paldea' in mon:
         mon = mon.replace('paldea', '-paldea')
     return mon
-
-def __smogon_icon_url(mon):
-    mon = __showdown_mon_url_format(mon)
-    return f'https://www.smogon.com/forums/media/minisprites/{mon}.png'
 
 def __smogon_sprite_url(mon):
     mon = __showdown_mon_url_format(mon, False)
