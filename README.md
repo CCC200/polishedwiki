@@ -6,7 +6,7 @@ A self-updating dex site for the Polished Crystal Showdown mod.
 > The site template is primarily designed to support only this singular mod. It might support others out of the box but expect the possibility of needing to change the codebase.
 
 ## Setup
-1. Open `config.py` and set the `repo` value to the pokemon-showdown server repository, `mod` to the name of the mod folder the wiki will pull data from, and `title` to something appropriate for the site.
+1. Open `config.py` and set the `repo` value to the pokemon-showdown server repository, `sprite_url` to the directory of any custom sprites, `mod` to the name of the mod folder the wiki will pull data from, and `title` to something appropriate for the site.
 2. You may also want to change `pages/assets/favicon.ico` to a custom icon.
 
 ## Github Pages

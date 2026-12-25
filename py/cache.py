@@ -92,7 +92,7 @@ def sprites(dex):
         counter += 1
         print(f'- dex sprites {counter}/{len(dex)}', end='\r')
         try:
-            url = __data_url(f'sprites/front/{__showdown_mon_url_format(name, False)}.png', config.mod)
+            url = __custom_sprite_url(name)
             urllib.request.urlopen(url)
         except:
             url = __smogon_sprite_url(name)
@@ -139,6 +139,10 @@ def __showdown_mon_url_format(mon, isIcon=True):
 def __smogon_sprite_url(mon):
     mon = __showdown_mon_url_format(mon, False)
     return f'https://play.pokemonshowdown.com/sprites/gen5/{mon}.png'
+
+def __custom_sprite_url(mon):
+    mon = __showdown_mon_url_format(mon, False)
+    return f'{config.sprite_url}/{config.mod}/front/{mon}.png'
 
 def __data_url(file, mod=False):
     return f'https://raw.githubusercontent.com/{config.repo}/master/data/{f'mods/{mod}/{file}' if mod else file}'
