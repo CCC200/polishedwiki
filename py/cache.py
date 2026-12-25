@@ -142,7 +142,7 @@ def __smogon_sprite_url(mon):
 
 def __custom_sprite_url(mon, icon=False):
     mon = __showdown_mon_url_format(mon, False)
-    return f'{config.sprite_url}/{config.mod}/{'icon' if icon else 'front'}/{mon}.png'
+    return f'{config.sprite_url}/{config.mod}/{'icons' if icon else 'front'}/{mon}.png'
 
 def __data_url(file, mod=False):
     return f'https://raw.githubusercontent.com/{config.repo}/master/data/{f'mods/{mod}/{file}' if mod else file}'
